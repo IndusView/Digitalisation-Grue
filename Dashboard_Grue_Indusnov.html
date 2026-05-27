@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supervision Grue — Indusnov Solutions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ─── Variables & Reset ─────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F6F5F0;--card:#FFFFFF;--card2:#F0EEE8;
+  --brd:rgba(26,26,46,.09);--brd2:rgba(26,26,46,.17);
+  --tx:#18181E;--tx2:#6B6875;--tx3:#A09DAA;
+  --grn:#1D9E75;--grn-bg:#E4F7F0;--grn-tx:#0A5E45;
+  --amb:#EF9F27;--amb-bg:#FEF0D5;--amb-tx:#7A4A08;
+  --blu:#2E86DE;--blu-bg:#E3EFFC;--blu-tx:#0A3D73;
+  --red:#E53E3E;--red-bg:#FEE8E8;--red-tx:#7A1C1C;
+  --chart-grid:rgba(26,26,46,.06);--chart-tick:rgba(26,26,46,.42);
+}
+[data-theme=dark]{
+  --bg:#0C0E14;--card:#141720;--card2:#1A1E2A;
+  --brd:rgba(255,255,255,.08);--brd2:rgba(255,255,255,.15);
+  --tx:#E8E6F0;--tx2:#7B789A;--tx3:#4A4870;
+  --grn-bg:#04271C;--grn-tx:#5DCAA5;
+  --amb-bg:#2A1A04;--amb-tx:#FAC775;
+  --blu-bg:#0A1D35;--blu-tx:#70AEED;
+  --red-bg:#250A0A;--red-tx:#F29898;
+  --chart-grid:rgba(255,255,255,.06);--chart-tick:rgba(232,230,240,.45);
+}
+
+/* ─── Base ──────────────────────────────────────────── */
+body{font-family:'Outfit',sans-serif;font-size:14px;background:var(--bg);color:var(--tx);line-height:1.5;transition:background .2s,color .2s}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* ─── Layout ────────────────────────────────────────── */
+.wrap{max-width:1440px;margin:0 auto;padding:0 24px}
+
+/* ─── Header ────────────────────────────────────────── */
+header{position:sticky;top:0;z-index:200;background:var(--card);border-bottom:1px solid var(--brd);padding:0 24px}
+.hdr{display:flex;align-items:center;gap:16px;height:56px}
+.logo{font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--grn);white-space:nowrap}
+.logo em{color:var(--tx);font-style:normal;font-weight:400}
+.hdr-div{width:1px;height:24px;background:var(--brd2);flex-shrink:0}
+.hdr-info{flex:1;min-width:0}
+.hdr-title{font-size:13px;font-weight:500;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-sub{font-size:11px;color:var(--tx2)}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.clock{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:500;color:var(--tx);letter-spacing:.03em;min-width:80px;text-align:right}
+.tabs{display:flex;background:var(--card2);border-radius:10px;padding:3px;gap:3px}
+.tab{padding:6px 14px;border-radius:7px;border:none;background:transparent;color:var(--tx2);font-family:'Outfit',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.tab.on{background:var(--card);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.tab i{font-size:15px}
+.btn-th{border:1px solid var(--brd2);border-radius:8px;background:transparent;width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--tx2);font-size:17px;transition:all .15s}
+.btn-th:hover{background:var(--card2)}
+.alarm-dot{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;margin-right:5px;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.85)}}
+
+/* ─── Screens ───────────────────────────────────────── */
+.screen{display:none;padding:20px 0 40px;animation:fadeIn .2s ease}
+.screen.on{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── Section labels ────────────────────────────────── */
+.sl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin:20px 0 8px;display:flex;align-items:center;gap:6px}
+.sl i{font-size:13px}
+.sl:first-child{margin-top:4px}
+
+/* ─── Cards ─────────────────────────────────────────── */
+.card{background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:14px 16px}
+.mc{background:var(--card2);border-radius:10px;padding:12px 14px}
+
+/* ─── Grids ─────────────────────────────────────────── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+.g5{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:10px}
+
+/* ─── Metric rows ───────────────────────────────────── */
+.mr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--brd);font-size:12px}
+.mr:last-child{border-bottom:none}
+.ml{color:var(--tx2)}
+.mv{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:500}
+.gh{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);margin-bottom:7px}
+
+/* ─── KPI cards ─────────────────────────────────────── */
+.kpi-lbl{font-size:11px;color:var(--tx2);margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.kpi-lbl i{font-size:13px}
+.kpi-big{font-size:28px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}
+.kpi-unit{font-size:13px;font-weight:400;color:var(--tx2);margin-left:3px}
+.kpi-trend{font-size:11px;margin-top:5px;display:flex;align-items:center;gap:3px}
+
+/* ─── Status ────────────────────────────────────────── */
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:8px;font-size:11px;font-weight:500;font-family:'Outfit',sans-serif}
+.ok-b{background:var(--grn-bg);color:var(--grn-tx)}
+.w-b{background:var(--amb-bg);color:var(--amb-tx)}
+.er-b{background:var(--red-bg);color:var(--red-tx)}
+.inf-b{background:var(--blu-bg);color:var(--blu-tx)}
+.ok{color:var(--grn)}
+.w{color:var(--amb)}
+.er{color:var(--red)}
+.inf{color:var(--blu)}
+
+/* ─── Bars ──────────────────────────────────────────── */
+.prog{height:4px;background:var(--brd2);border-radius:2px;overflow:hidden;margin:5px 0}
+.pf{height:4px;border-radius:2px;transition:width .5s}
+
+/* ─── Motor header ──────────────────────────────────── */
+.mh{display:flex;align-items:center;gap:10px;margin:18px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--brd)}
+.mh-name{font-size:14px;font-weight:500}
+.mh-sub{font-size:11px;color:var(--tx2)}
+
+/* ─── Alarm table ───────────────────────────────────── */
+.al-hd{display:grid;grid-template-columns:72px 68px 1fr 90px 78px 92px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);padding:8px 14px;border-bottom:1px solid var(--brd2)}
+.al-r{display:grid;grid-template-columns:72px 68px 1fr 90px 78px 92px;font-size:12px;padding:8px 14px;border-bottom:1px solid var(--brd);align-items:center;transition:background .1s}
+.al-r:hover{background:var(--card2)}
+.al-r:last-child{border-bottom:none}
+.al-t{color:var(--tx2);font-family:'JetBrains Mono',monospace;font-size:11px}
+
+/* ─── Comparison rows ───────────────────────────────── */
+.cr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--brd);font-size:13px}
+.cr:last-child{border-bottom:none}
+
+/* ─── Live value flash ──────────────────────────────── */
+@keyframes flash{0%{background:rgba(29,158,117,.25)}100%{background:transparent}}
+.flashed{animation:flash .5s ease-out;border-radius:4px}
+
+/* ─── Footer ────────────────────────────────────────── */
+footer{text-align:center;font-size:11px;color:var(--tx3);padding:16px 0 28px;border-top:1px solid var(--brd);margin-top:8px}
+footer strong{color:var(--grn)}
+
+/* ─── Responsive ────────────────────────────────────── */
+@media(max-width:1024px){.g5{grid-template-columns:1fr 1fr 1fr}.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.g4,.g5{grid-template-columns:1fr 1fr}.hdr-sub{display:none}.clock{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="hdr">
+  <div class="logo">INDUSNOV <em>SOLUTIONS</em></div>
+  <div class="hdr-div"></div>
+  <div class="hdr-info">
+    <div class="hdr-title">Supervision Grue — Manutention Céréalière · Casablanca</div>
+    <div class="hdr-sub">M1 250 kW · T1 30 kW · T2 30 kW · 3× CMM-R43 via MR2000 → digisense.es</div>
+  </div>
+  <div class="hdr-right">
+    <div class="clock" id="clk">--:--:--</div>
+    <nav class="tabs" aria-label="Écrans du dashboard">
+      <button class="tab on" onclick="show(1,this)">
+        <i class="ti ti-activity-heartbeat" aria-hidden="true"></i>Qualité &amp; Maintenance
+      </button>
+      <button class="tab" onclick="show(2,this)">
+        <i class="ti ti-trending-up" aria-hidden="true"></i>Production
+        <span class="alarm-dot" aria-label="Alarme active" title="1 alarme active"></span>
+      </button>
+    </nav>
+    <button class="btn-th" onclick="toggleTheme()" id="thBtn" aria-label="Basculer thème"><i class="ti ti-moon"></i></button>
+  </div>
+</div>
+</header>
+
+<main>
+<div class="wrap">
+
+<!-- ══════════ SCREEN 1 — QUALITÉ & MAINTENANCE ══════════ -->
+<section id="s1" class="screen on" aria-label="Qualité électrique et maintenance">
+
+<div class="sl"><i class="ti ti-clock" aria-hidden="true"></i>Temps de fonctionnement</div>
+<div class="g4">
+  <div class="mc"><div class="kpi-lbl"><i class="ti ti-engine" aria-hidden="true"></i>Grue — shift actuel</div>
+    <div class="kpi-big ok mono" id="rt">7 h 00</div>
+    <div style="font-size:11px;color:var(--tx2);margin-top:4px">Démarrage 07h00 · En marche</div>
+  </div>
+  <div class="mc"><div class="kpi-lbl">M1 Réducteur 250 kW</div>
+    <div class="kpi-big mono">1 247 <span class="kpi-unit">h</span></div>
+    <div style="font-size:11px;color:var(--tx2);margin-top:4px">Prochain entretien : 1 500 h</div>
+  </div>
+  <div class="mc"><div class="kpi-lbl">T1 Portique n°1 · 30 kW</div>
+    <div class="kpi-big mono">842 <span class="kpi-unit">h</span></div>
+    <div style="font-size:11px;color:var(--tx2);margin-top:4px">Total cumulé</div>
+  </div>
+  <div class="mc"><div class="kpi-lbl">T2 Portique n°2 · 30 kW</div>
+    <div class="kpi-big mono">839 <span class="kpi-unit">h</span></div>
+    <div style="font-size:11px;color:var(--tx2);margin-top:4px">Total cumulé</div>
+  </div>
+</div>
+
+<!-- M1 -->
+<div class="mh">
+  <span class="dot" style="background:#1D9E75"></span>
+  <span class="mh-name">M1 — Réducteur vertical</span>
+  <span class="mh-sub">250 kW · Modbus 01 · RCM36 ×3</span>
+  <span class="badge ok-b" style="margin-left:auto"><i class="ti ti-circle-check"></i>En marche</span>
+</div>
+<div class="g3">
+  <div class="card"><div class="gh">Tensions réseau</div>
+    <div class="mr"><span class="ml">U1 L-N</span><span class="mv ok" id="m1u1">231 V</span></div>
+    <div class="mr"><span class="ml">U2 L-N</span><span class="mv ok">232 V</span></div>
+    <div class="mr"><span class="ml">U3 L-N</span><span class="mv ok">230 V</span></div>
+    <div class="mr"><span class="ml">U12 L-L</span><span class="mv ok">400 V</span></div>
+    <div class="mr"><span class="ml">U23 L-L</span><span class="mv ok">401 V</span></div>
+    <div class="mr"><span class="ml">U31 L-L</span><span class="mv ok">400 V</span></div>
+    <div class="mr"><span class="ml">Déséquilibre U</span><span class="mv ok">0.3 %</span></div>
+    <div class="mr"><span class="ml">Fréquence</span><span class="mv ok">50.01 Hz</span></div>
+  </div>
+  <div class="card"><div class="gh">Courants</div>
+    <div class="mr"><span class="ml">I1</span><span class="mv ok" id="m1i1">180 A</span></div>
+    <div class="mr"><span class="ml">I2</span><span class="mv ok" id="m1i2">181 A</span></div>
+    <div class="mr"><span class="ml">I3</span><span class="mv ok" id="m1i3">178 A</span></div>
+    <div class="mr"><span class="ml">In neutre</span><span class="mv ok">3 A</span></div>
+    <div class="mr"><span class="ml">Déséquilibre I</span><span class="mv ok">0.9 %</span></div>
+    <div class="mr"><span class="ml">I1 max shift</span><span class="mv">212 A</span></div>
+    <div class="mr"><span class="ml">Nominal 460 A</span><span class="mv ok">39 % charge</span></div>
+  </div>
+  <div class="card"><div class="gh">Puissances · FP · THD</div>
+    <div class="mr"><span class="ml">P active</span><span class="mv ok" id="m1p">95 kW</span></div>
+    <div class="mr"><span class="ml">Q réactive</span><span class="mv">22 kVAR</span></div>
+    <div class="mr"><span class="ml">S apparente</span><span class="mv">98 kVA</span></div>
+    <div class="mr"><span class="ml">cos φ total</span><span class="mv ok">0.97</span></div>
+    <div class="mr"><span class="ml">DPF fondamental</span><span class="mv ok">0.98</span></div>
+    <div class="mr"><span class="ml">THD U1/U2/U3</span><span class="mv ok">1.8 / 1.9 / 2.0 %</span></div>
+    <div class="mr"><span class="ml">THD I1/I2/I3</span><span class="mv ok">2.4 / 2.5 / 2.3 %</span></div>
+    <div class="mr"><span class="ml">Pmax demand shift</span><span class="mv">124 kW</span></div>
+  </div>
+</div>
+<div class="g5" style="margin-top:8px">
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Ep+ active shift</div><div class="mono" style="font-size:16px;font-weight:500">285 kWh</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Eq+ réactive shift</div><div class="mono" style="font-size:16px;font-weight:500">66 kVARh</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Es apparente shift</div><div class="mono" style="font-size:16px;font-weight:500">293 kVAh</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Pression huile (AI1)</div><div class="mono ok" style="font-size:16px;font-weight:500" id="m1ph">3.2 bar</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Température huile</div><div class="mono ok" style="font-size:16px;font-weight:500">62 °C</div></div>
+</div>
+
+<!-- T1 -->
+<div class="mh">
+  <span class="dot" style="background:#1D9E75"></span>
+  <span class="mh-name">T1 — Portique n°1</span>
+  <span class="mh-sub">30 kW · Modbus 02 · RCM36 ×3 · supervision</span>
+  <span class="badge ok-b" style="margin-left:auto"><i class="ti ti-circle-check"></i>En marche</span>
+</div>
+<div class="g3">
+  <div class="card"><div class="gh">Tensions réseau</div>
+    <div class="mr"><span class="ml">U1 L-N</span><span class="mv ok">231 V</span></div>
+    <div class="mr"><span class="ml">U2 L-N</span><span class="mv ok">232 V</span></div>
+    <div class="mr"><span class="ml">U3 L-N</span><span class="mv ok">230 V</span></div>
+    <div class="mr"><span class="ml">U12 L-L</span><span class="mv ok">400 V</span></div>
+    <div class="mr"><span class="ml">U23 L-L</span><span class="mv ok">401 V</span></div>
+    <div class="mr"><span class="ml">Déséquilibre U</span><span class="mv ok">0.3 %</span></div>
+    <div class="mr"><span class="ml">Fréquence</span><span class="mv ok">50.01 Hz</span></div>
+  </div>
+  <div class="card"><div class="gh">Courants</div>
+    <div class="mr"><span class="ml">I1</span><span class="mv ok">42 A</span></div>
+    <div class="mr"><span class="ml">I2</span><span class="mv ok">42 A</span></div>
+    <div class="mr"><span class="ml">I3</span><span class="mv ok">41 A</span></div>
+    <div class="mr"><span class="ml">Déséquilibre I</span><span class="mv ok">1.2 %</span></div>
+    <div class="mr"><span class="ml">I1 max shift</span><span class="mv">51 A</span></div>
+    <div class="mr"><span class="ml">Nominal 55 A</span><span class="mv w">76 % charge</span></div>
+  </div>
+  <div class="card"><div class="gh">Puissances · FP · THD</div>
+    <div class="mr"><span class="ml">P active</span><span class="mv ok">22 kW</span></div>
+    <div class="mr"><span class="ml">Q réactive</span><span class="mv">11 kVAR</span></div>
+    <div class="mr"><span class="ml">S apparente</span><span class="mv">25 kVA</span></div>
+    <div class="mr"><span class="ml">cos φ total</span><span class="mv ok">0.90</span></div>
+    <div class="mr"><span class="ml">THD U1/U2/U3</span><span class="mv ok">1.8 / 1.9 / 2.0 %</span></div>
+    <div class="mr"><span class="ml">THD I1/I2/I3</span><span class="mv ok">3.1 / 3.2 / 3.0 %</span></div>
+    <div class="mr"><span class="ml">Pmax demand</span><span class="mv">28 kW</span></div>
+  </div>
+</div>
+<div class="g4" style="margin-top:8px">
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Ep+ active shift</div><div class="mono" style="font-size:15px;font-weight:500">66 kWh</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Eq+ réactive shift</div><div class="mono" style="font-size:15px;font-weight:500">32 kVARh</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Es apparente shift</div><div class="mono" style="font-size:15px;font-weight:500">73 kVAh</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Pmax demand shift</div><div class="mono" style="font-size:15px;font-weight:500">28 kW</div></div>
+</div>
+
+<!-- T2 -->
+<div class="mh">
+  <span class="dot" style="background:var(--amb)"></span>
+  <span class="mh-name">T2 — Portique n°2</span>
+  <span class="mh-sub">30 kW · Modbus 03 · RCM36 ×3 · supervision</span>
+  <span class="badge w-b" style="margin-left:auto"><i class="ti ti-alert-triangle"></i>cos φ bas — alarme active</span>
+</div>
+<div class="g3">
+  <div class="card"><div class="gh">Tensions réseau</div>
+    <div class="mr"><span class="ml">U1 L-N</span><span class="mv ok">231 V</span></div>
+    <div class="mr"><span class="ml">U2 L-N</span><span class="mv ok">231 V</span></div>
+    <div class="mr"><span class="ml">U3 L-N</span><span class="mv ok">229 V</span></div>
+    <div class="mr"><span class="ml">U12 L-L</span><span class="mv ok">400 V</span></div>
+    <div class="mr"><span class="ml">U23 L-L</span><span class="mv ok">400 V</span></div>
+    <div class="mr"><span class="ml">Déséquilibre U</span><span class="mv ok">0.4 %</span></div>
+    <div class="mr"><span class="ml">Fréquence</span><span class="mv ok">50.01 Hz</span></div>
+  </div>
+  <div class="card"><div class="gh">Courants</div>
+    <div class="mr"><span class="ml">I1</span><span class="mv ok">35 A</span></div>
+    <div class="mr"><span class="ml">I2</span><span class="mv ok">36 A</span></div>
+    <div class="mr"><span class="ml">I3</span><span class="mv ok">34 A</span></div>
+    <div class="mr"><span class="ml">In neutre</span><span class="mv w">4 A</span></div>
+    <div class="mr"><span class="ml">Déséquilibre I</span><span class="mv w">2.8 %</span></div>
+    <div class="mr"><span class="ml">Nominal 55 A</span><span class="mv ok">64 % charge</span></div>
+  </div>
+  <div class="card"><div class="gh">Puissances · FP · THD</div>
+    <div class="mr"><span class="ml">P active</span><span class="mv ok">18 kW</span></div>
+    <div class="mr"><span class="ml">Q réactive</span><span class="mv er">14 kVAR ↑</span></div>
+    <div class="mr"><span class="ml">S apparente</span><span class="mv">23 kVA</span></div>
+    <div class="mr"><span class="ml">cos φ total</span><span class="mv er">0.79 ⚠ seuil 0.85</span></div>
+    <div class="mr"><span class="ml">THD U1/U2/U3</span><span class="mv ok">1.8 / 2.1 / 2.0 %</span></div>
+    <div class="mr"><span class="ml">THD I1/I2/I3</span><span class="mv w">3.8 / 4.0 / 3.9 %</span></div>
+    <div class="mr"><span class="ml">Pmax demand</span><span class="mv">26 kW</span></div>
+  </div>
+</div>
+<div class="g4" style="margin-top:8px">
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Ep+ active shift</div><div class="mono" style="font-size:15px;font-weight:500">54 kWh</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Eq+ réactive shift</div><div class="mono w" style="font-size:15px;font-weight:500">42 kVARh ↑</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Es apparente shift</div><div class="mono" style="font-size:15px;font-weight:500">68 kVAh</div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:3px">Pmax demand shift</div><div class="mono" style="font-size:15px;font-weight:500">26 kW</div></div>
+</div>
+
+<!-- Energy & alarms -->
+<div class="sl" style="margin-top:20px"><i class="ti ti-battery-charging" aria-hidden="true"></i>Consommation électrique — shift actuel</div>
+<div class="g5">
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:4px">M1 Réducteur</div><div class="mono" style="font-size:18px;font-weight:500">285 kWh</div><div class="prog"><div class="pf" style="width:70%;background:#1D9E75"></div></div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:4px">T1 Portique n°1</div><div class="mono" style="font-size:18px;font-weight:500">66 kWh</div><div class="prog"><div class="pf" style="width:16%;background:#EF9F27"></div></div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:4px">T2 Portique n°2</div><div class="mono" style="font-size:18px;font-weight:500">54 kWh</div><div class="prog"><div class="pf" style="width:13%;background:#EF9F27"></div></div></div>
+  <div class="mc" style="border:1px solid var(--brd2)"><div style="font-size:11px;color:var(--tx2);margin-bottom:4px">Total grue</div><div class="mono inf" style="font-size:18px;font-weight:500">405 kWh</div><div class="prog"><div class="pf" style="width:100%;background:#2E86DE"></div></div></div>
+  <div class="mc"><div style="font-size:11px;color:var(--tx2);margin-bottom:4px">Coût estimé shift</div><div class="mono" style="font-size:18px;font-weight:500">194 DH</div><div style="font-size:11px;color:var(--tx2);margin-top:3px">0.48 DH/kWh</div></div>
+</div>
+
+<div class="sl" style="margin-top:20px"><i class="ti ti-bell" aria-hidden="true"></i>Journal des alarmes et dépassements de seuil</div>
+<div class="card" style="padding:0">
+  <div class="al-hd"><span>Heure</span><span>Moteur</span><span>Paramètre</span><span>Valeur mesurée</span><span>Seuil</span><span>État</span></div>
+  <div class="al-r">
+    <span class="al-t">09h14</span><span style="font-weight:500">T2</span>
+    <span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:var(--red)"></span>cos φ bas</span>
+    <span class="er mono" style="font-weight:500">0.79</span><span style="color:var(--tx2);font-size:11px">&lt; 0.85</span>
+    <span class="badge er-b"><i class="ti ti-alert-circle"></i>Active</span>
+  </div>
+  <div class="al-r">
+    <span class="al-t">08h55</span><span style="font-weight:500">T2</span>
+    <span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:var(--amb)"></span>Déséquilibre courant</span>
+    <span class="w mono" style="font-weight:500">2.8 %</span><span style="color:var(--tx2);font-size:11px">&lt; 3 %</span>
+    <span class="badge w-b"><i class="ti ti-eye"></i>Surveiller</span>
+  </div>
+  <div class="al-r">
+    <span class="al-t">08h42</span><span style="font-weight:500">T2</span>
+    <span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:var(--amb)"></span>THD I1 approche seuil</span>
+    <span class="w mono" style="font-weight:500">3.8 %</span><span style="color:var(--tx2);font-size:11px">&lt; 5 %</span>
+    <span class="badge w-b"><i class="ti ti-info-circle"></i>Info</span>
+  </div>
+  <div class="al-r">
+    <span class="al-t">07h00</span><span style="font-weight:500">Grue</span>
+    <span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:var(--grn)"></span>Démarrage shift — 3 moteurs OK</span>
+    <span style="color:var(--tx2)">—</span><span>—</span>
+    <span class="badge ok-b"><i class="ti ti-check"></i>Résolue</span>
+  </div>
+  <div class="al-r">
+    <span class="al-t">Hier 14h</span><span style="font-weight:500">M1</span>
+    <span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:var(--grn)"></span>Surintensité fugitive I2 (2 sec)</span>
+    <span class="mono" style="font-weight:500">467 A</span><span style="color:var(--tx2);font-size:11px">&lt; 460 A</span>
+    <span class="badge ok-b"><i class="ti ti-check"></i>Résolue</span>
+  </div>
+</div>
+</section>
+
+<!-- ══════════ SCREEN 2 — PRODUCTION ══════════ -->
+<section id="s2" class="screen" aria-label="Production et exploitation">
+
+<div class="sl"><i class="ti ti-trending-up" aria-hidden="true"></i>Production — shift actuel · céréales</div>
+<div class="g5">
+  <div class="mc">
+    <div class="kpi-lbl"><i class="ti ti-box" aria-hidden="true"></i>Volume extrait shift</div>
+    <div class="kpi-big ok mono" id="s2v">3 482<span class="kpi-unit">m³</span></div>
+    <div class="kpi-trend ok"><i class="ti ti-trending-up"></i> +12 % vs hier</div>
+  </div>
+  <div class="mc">
+    <div class="kpi-lbl"><i class="ti ti-gauge" aria-hidden="true"></i>Débit actuel</div>
+    <div class="kpi-big ok mono" id="s2d">497<span class="kpi-unit">m³/h</span></div>
+    <div class="kpi-trend" style="color:var(--tx2)">Moy. shift : 497 m³/h</div>
+  </div>
+  <div class="mc">
+    <div class="kpi-lbl"><i class="ti ti-wheat" aria-hidden="true"></i>Tonnage extrait</div>
+    <div class="kpi-big mono" id="s2t">2 612<span class="kpi-unit">t</span></div>
+    <div class="kpi-trend" style="color:var(--tx2)">ρ = 750 kg/m³</div>
+  </div>
+  <div class="mc">
+    <div class="kpi-lbl"><i class="ti ti-leaf" aria-hidden="true"></i>Efficacité énergie</div>
+    <div class="kpi-big inf mono">0.16<span class="kpi-unit">kWh/t</span></div>
+    <div class="kpi-trend ok"><i class="ti ti-check"></i> Très performant</div>
+  </div>
+  <div class="mc">
+    <div class="kpi-lbl"><i class="ti ti-coin" aria-hidden="true"></i>Coût énergie shift</div>
+    <div class="kpi-big mono">194<span class="kpi-unit">DH</span></div>
+    <div class="kpi-trend" style="color:var(--tx2)">0.074 DH / tonne</div>
+  </div>
+</div>
+
+<div class="card" style="margin:10px 0;padding:14px 16px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <span style="font-size:13px;font-weight:500">Progression vs objectif shift</span>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:var(--tx2)">Objectif : 5 000 m³</span>
+      <span class="badge ok-b"><i class="ti ti-trending-up"></i>Prévision 5 600 m³ · +12 %</span>
+    </div>
+  </div>
+  <div style="background:var(--card2);border-radius:8px;height:32px;overflow:hidden;position:relative">
+    <div style="height:32px;border-radius:8px;background:#1D9E75;width:70%;display:flex;align-items:center;padding:0 14px;gap:10px">
+      <span style="font-size:13px;font-weight:500;color:#fff;font-family:'JetBrains Mono',monospace">3 482 m³</span>
+      <span style="font-size:12px;color:rgba(255,255,255,.8)">70 % — 7 h écoulées</span>
+    </div>
+    <div style="position:absolute;top:0;left:91%;width:2px;height:32px;background:#EF9F27;opacity:.9"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tx2);margin-top:5px">
+    <span>0 m³ · 07h00</span><span style="color:var(--amb)">◆ Prévision 5 600 m³</span><span>5 000 m³ · 19h00</span>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 300px;gap:10px;margin-bottom:10px">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span style="font-size:13px;font-weight:500">Production horaire (m³)</span>
+      <div style="display:flex;gap:14px;font-size:11px;color:var(--tx2)">
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:2px;background:#1D9E75;display:inline-block"></span>Volume réel</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;border-top:2px dashed #EF9F27;display:inline-block"></span>Objectif / h</span>
+      </div>
+    </div>
+    <canvas id="chartV" height="180"></canvas>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px">Comparaison de performance</div>
+    <div class="cr"><span style="font-size:12px;color:var(--tx2)">Ce shift (7 h)</span><div style="text-align:right"><div class="mono ok" style="font-weight:500">3 482 m³</div><div style="font-size:11px;color:var(--grn)">+12 %</div></div></div>
+    <div class="cr"><span style="font-size:12px;color:var(--tx2)">Hier même durée</span><div style="text-align:right"><div class="mono" style="font-weight:500">3 105 m³</div><div style="font-size:11px;color:var(--tx2)">référence</div></div></div>
+    <div class="cr"><span style="font-size:12px;color:var(--tx2)">Moy. 7 derniers jours</span><div style="text-align:right"><div class="mono" style="font-weight:500">3 265 m³</div><div style="font-size:11px;color:var(--grn)">+7 %</div></div></div>
+    <div class="cr"><span style="font-size:12px;color:var(--tx2)">Meilleure heure shift</span><div style="text-align:right"><div class="mono ok" style="font-weight:500">560 m³</div><div style="font-size:11px;color:var(--tx2)">10h–11h</div></div></div>
+    <div class="cr"><span style="font-size:12px;color:var(--tx2)">Record historique shift</span><div style="text-align:right"><div class="mono" style="font-weight:500">4 850 m³</div></div></div>
+    <div class="cr" style="padding-top:10px"><span style="font-size:12px;color:var(--tx2)">Indice de performance</span><div style="font-size:24px;font-weight:300;color:var(--grn)">A+</div></div>
+  </div>
+</div>
+
+<div class="g3">
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;gap:6px"><i class="ti ti-crystal-ball"></i>Prévision fin de shift</div>
+    <div style="text-align:center;padding:14px 0 18px">
+      <div style="font-size:11px;color:var(--tx2);margin-bottom:5px">Volume total estimé</div>
+      <div class="mono ok" style="font-size:42px;font-weight:300">5 600<span style="font-size:16px;font-weight:400;color:var(--tx2);margin-left:4px">m³</span></div>
+      <div style="margin-top:12px">
+        <span class="badge ok-b" style="font-size:13px;padding:7px 18px"><i class="ti ti-trophy"></i>Objectif dépassé +12 %</span>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--brd);padding-top:10px;font-size:12px">
+      <div style="display:flex;justify-content:space-between;padding:3px 0"><span style="color:var(--tx2)">Temps restant</span><span class="mono" style="font-weight:500">4 h 00</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0"><span style="color:var(--tx2)">Rythme min. requis</span><span class="mono" style="font-weight:500">380 m³/h</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0"><span style="color:var(--tx2)">Rythme actuel</span><span class="mono ok" style="font-weight:500">497 m³/h ✓</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;gap:6px"><i class="ti ti-battery-charging"></i>Consommation & efficacité</div>
+    <div class="mr"><span class="ml">Énergie totale shift</span><span class="mv">405 kWh</span></div>
+    <div class="mr"><span class="ml">M1 Réducteur (70 %)</span><span class="mv">285 kWh</span></div>
+    <div class="mr"><span class="ml">Portiques T1+T2 (30 %)</span><span class="mv">120 kWh</span></div>
+    <div class="mr"><span class="ml">Coût énergie / tonne</span><span class="mv ok">0.074 DH</span></div>
+    <div class="mr"><span class="ml">kWh par tonne extraite</span><span class="mv inf">0.16 kWh/t</span></div>
+    <div class="mr"><span class="ml">Empreinte CO₂</span><span class="mv inf">122 kg · 46 g/t</span></div>
+  </div>
+  <div class="card">
+    <div style="font-size:13px;font-weight:500;margin-bottom:12px;display:flex;align-items:center;gap:6px"><i class="ti ti-engine"></i>Charge des moteurs</div>
+    <div style="margin-bottom:11px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:#1D9E75"></span>M1 Réducteur 250 kW</span>
+        <span class="mono" style="font-weight:500" id="s2m1">95 kW · 38 %</span>
+      </div>
+      <div class="prog"><div class="pf" style="width:38%;background:#1D9E75"></div></div>
+    </div>
+    <div style="margin-bottom:11px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:#1D9E75"></span>T1 Portique n°1 30 kW</span>
+        <span class="mono" style="font-weight:500">22 kW · 73 %</span>
+      </div>
+      <div class="prog"><div class="pf" style="width:73%;background:#EF9F27"></div></div>
+    </div>
+    <div style="margin-bottom:11px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="display:flex;align-items:center;gap:6px"><span class="dot" style="background:var(--amb)"></span>T2 Portique n°2 30 kW</span>
+        <span class="mono" style="font-weight:500">18 kW · 60 %</span>
+      </div>
+      <div class="prog"><div class="pf" style="width:60%;background:#EF9F27"></div></div>
+    </div>
+    <div style="border-top:1px solid var(--brd);padding-top:8px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px">
+        <span style="color:var(--tx2)">Puissance totale grue</span>
+        <span class="mono inf" style="font-weight:500" id="s2pt">135 kW</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px">
+        <span style="color:var(--tx2)">Alerte en cours</span>
+        <span class="badge w-b"><i class="ti ti-alert-triangle"></i>T2 cos φ = 0.79</span>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <strong>INDUSNOV SOLUTIONS</strong> · Supervision IoT Industrielle · Technopark Casablanca ·
+    3× CMM-R43 via bus RS485 → MR2000 → MQTT 4G → digisense.es · Mise à jour toutes les 5 s ·
+    <a href="mailto:indusnov@gmail.com">indusnov@gmail.com</a>
+  </div>
+</footer>
+
+<script>
+/* ─── Clock ──────────────────────────── */
+function tick_clock(){
+  const n=new Date(),p=v=>String(v).padStart(2,'0');
+  document.getElementById('clk').textContent=p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());
+}
+setInterval(tick_clock,1000);tick_clock();
+
+/* ─── Runtime counter ────────────────── */
+const T0=Date.now()-25200000;
+function upd_rt(){
+  const d=Date.now()-T0,h=Math.floor(d/3600000),m=Math.floor((d%3600000)/60000);
+  const el=document.getElementById('rt');
+  if(el)el.textContent=h+' h '+(m<10?'0':'')+m;
+}
+setInterval(upd_rt,30000);upd_rt();
+
+/* ─── Screen switcher ────────────────── */
+function show(n,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('s'+n).classList.add('on');
+  btn.classList.add('on');
+}
+
+/* ─── Theme toggle ───────────────────── */
+let darkMode=false;
+function toggleTheme(){
+  darkMode=!darkMode;
+  document.documentElement.setAttribute('data-theme',darkMode?'dark':'light');
+  document.getElementById('thBtn').innerHTML=darkMode?'<i class="ti ti-sun"></i>':'<i class="ti ti-moon"></i>';
+  if(window._chart){window._chart.destroy();window._chart=null;}
+  setTimeout(initChart,50);
+}
+
+/* ─── Chart ──────────────────────────── */
+function initChart(){
+  const el=document.getElementById('chartV');
+  if(!el||typeof Chart==='undefined')return;
+  const gc=darkMode?'rgba(255,255,255,.07)':'rgba(0,0,0,.06)';
+  const tc=darkMode?'rgba(232,230,240,.45)':'rgba(26,26,46,.42)';
+  window._chart=new Chart(el.getContext('2d'),{
+    data:{
+      labels:['07h','08h','09h','10h','11h','12h','13h'],
+      datasets:[
+        {type:'bar',data:[420,510,490,560,530,490,482],backgroundColor:'#1D9E75',
+         borderRadius:5,borderSkipped:false,label:'Volume m³'},
+        {type:'line',data:[500,500,500,500,500,500,500],
+         borderColor:'#EF9F27',borderDash:[5,4],borderWidth:2,
+         pointRadius:0,fill:false,label:'Objectif /h',tension:0}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:false},tooltip:{callbacks:{
+        label:c=>c.dataset.type==='bar'?c.parsed.y+' m³':'Objectif '+c.parsed.y+' m³/h'
+      }}},
+      scales:{
+        y:{min:0,max:700,grid:{color:gc},ticks:{color:tc,font:{family:'JetBrains Mono',size:11}}},
+        x:{grid:{display:false},ticks:{color:tc,font:{family:'JetBrains Mono',size:11}}}
+      }
+    }
+  });
+}
+
+/* ─── Live data simulation ───────────── */
+function jit(v,p,dec){const r=v*(1+(Math.random()-.5)*p);return dec!=null?parseFloat(r.toFixed(dec)):Math.round(r);}
+function flash(id){const el=document.getElementById(id);if(!el)return;el.classList.remove('flashed');void el.offsetWidth;el.classList.add('flashed');}
+function setEl(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+function setH(id,html){const el=document.getElementById(id);if(el)el.innerHTML=html;}
+
+let tk=0;
+function liveUpd(){
+  tk++;
+  if(tk%2!==0)return;
+  const i1=jit(180,.03),i2=jit(181,.03),i3=jit(178,.03),p1=jit(95,.04);
+  const dv=jit(3482,.003),dd=jit(497,.05);
+  /* Screen 1 */
+  setEl('m1i1',i1+' A');setEl('m1i2',i2+' A');setEl('m1i3',i3+' A');
+  setEl('m1p',p1+' kW');setEl('m1u1',jit(231,.005)+' V');
+  setEl('m1ph',jit(3.2,.03,1)+' bar');
+  if(tk%4===0){flash('m1i1');flash('m1p');}
+  /* Screen 2 */
+  setH('s2v',dv.toLocaleString('fr-FR')+'<span class="kpi-unit">m³</span>');
+  setH('s2d',dd+'<span class="kpi-unit">m³/h</span>');
+  setH('s2t',Math.round(dv*.75).toLocaleString('fr-FR')+'<span class="kpi-unit">t</span>');
+  setEl('s2m1',p1+' kW · '+Math.round(p1/250*100)+' %');
+  setEl('s2pt',(p1+22+18)+' kW');
+  /* Chart update */
+  if(window._chart&&tk%5===0){
+    const d=window._chart.data.datasets[0].data;
+    d[d.length-1]=jit(482,.08);
+    window._chart.update('none');
+  }
+}
+setInterval(liveUpd,2500);
+
+/* ─── Init ───────────────────────────── */
+window.addEventListener('load',()=>{
+  if(typeof Chart!=='undefined')initChart();
+  else setTimeout(initChart,1000);
+});
+</script>
+</body>
+</html>
